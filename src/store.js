@@ -63,3 +63,29 @@ window.addEventListener('hashchange', () => {
 });
 
 export { PROJECT_NONE };
+
+// Catalog left-pane tab — drives both the header active-state highlight and
+// the CatalogPane section filter. Three values: 'parts' (default), 'interfaces'
+// (interaction contracts only), 'connections' (binding + connection contracts).
+//
+// Persisted to localStorage so the user's last-clicked tab stays sticky across
+// reloads AND across navigation through entity detail pages (/parts/foo,
+// /contracts/abc, /projects/xyz don't have an inherent tab; we keep the last
+// header-clicked tab active so the catalog filter is preserved).
+const CATALOG_TAB_KEY = 'mimiron.catalog.tab';
+const CATALOG_TABS = ['parts', 'interfaces', 'connections'];
+
+function loadCatalogTab() {
+  try {
+    const v = localStorage.getItem(CATALOG_TAB_KEY);
+    return CATALOG_TABS.includes(v) ? v : 'parts';
+  } catch {
+    return 'parts';
+  }
+}
+
+export const catalogTab = ref(loadCatalogTab());
+
+watch(catalogTab, (v) => {
+  try { localStorage.setItem(CATALOG_TAB_KEY, v); } catch { /* storage disabled */ }
+});

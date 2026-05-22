@@ -1,7 +1,18 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import * as api from '../api.js';
-import { search, retryNonce, project } from '../store.js';
+import { search, retryNonce, project, catalogTab } from '../store.js';
+
+// Subtype groupings per catalog tab. Parts tab shows part subtypes; Interfaces
+// shows the interaction contract subtype; Connections shows binding + connection
+// contract subtypes. The grouping mirrors how the API already separates these
+// concepts (parts vs contracts; subtype discriminator) so the UI surface
+// matches the data shape — see issue #67.
+const TAB_SUBTYPES = {
+  parts: new Set(api.PART_SUBTYPES),
+  interfaces: new Set(['interaction']),
+  connections: new Set(['binding', 'connection']),
+};
 
 // Catalog: collapsible sections grouped by subtype, parts above contracts.
 // Sections appear only if they contain at least one entry — empty sections
@@ -22,14 +33,19 @@ import { search, retryNonce, project } from '../store.js';
 // chains read top-to-bottom: software → image → container → pod → compose
 // → interaction → binding → connection.
 
-// localStorage key prefix. One key per section, boolean value (true = collapsed).
+// localStorage key prefix. One key per section, value '1' = collapsed,
+// '0' = expanded. Missing key → default to collapsed (per #67: catalog was
+// too busy with everything expanded on first load).
 const LS_PREFIX = 'mimiron.catalog.section.';
 
 function loadCollapsed(kind) {
   try {
-    return localStorage.getItem(LS_PREFIX + kind) === '1';
+    const v = localStorage.getItem(LS_PREFIX + kind);
+    if (v === '0') return false;   // explicitly expanded
+    if (v === '1') return true;    // explicitly collapsed
+    return true;                   // default = collapsed
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -72,10 +88,14 @@ export default {
       return hay.includes(q);
     }
 
-    // Sections returned in TEMPLATE_KINDS order. Each = { kind, isPart, rows }.
-    // Empty sections are filtered out at render time.
+    // Sections returned in TEMPLATE_KINDS order, filtered by the active tab.
+    // Each = { kind, isPart, rows }. Empty sections are filtered out at render
+    // time. The tab filter (TAB_SUBTYPES) gates which subtypes are eligible
+    // *before* the empty-section filter — a tab with no matching subtypes
+    // produces zero sections and triggers the empty state.
     const sections = computed(() => {
       const q = (search.value || '').trim().toLowerCase();
+      const allowed = TAB_SUBTYPES[catalogTab.value] || TAB_SUBTYPES.parts;
       const partsBy = new Map();
       for (const p of parts.value) {
         if (!matchesSearch(p, q)) continue;
@@ -90,6 +110,7 @@ export default {
       }
       const out = [];
       for (const kind of api.TEMPLATE_KINDS) {
+        if (!allowed.has(kind)) continue;
         const isPart = api.PART_SUBTYPES.includes(kind);
         const rows = isPart ? (partsBy.get(kind) || []) : (contractsBy.get(kind) || []);
         if (rows.length === 0) continue;
@@ -141,6 +162,7 @@ export default {
     return {
       loading, error, sections, collapsed, toggle,
       activePartName, activeContractId, totalCount, isFiltered, search,
+      catalogTab,
     };
   },
   template: /* html */ `
@@ -149,7 +171,7 @@ export default {
         <div v-if="error" class="catalog-error">{{ error.detail || error.message }}</div>
         <div v-else-if="loading && sections.length === 0" class="catalog-empty">loading…</div>
         <div v-else-if="sections.length === 0 && isFiltered" class="catalog-empty">no matches</div>
-        <div v-else-if="sections.length === 0" class="catalog-empty">catalog is empty</div>
+        <div v-else-if="sections.length === 0" class="catalog-empty">no {{ catalogTab }} in this scope</div>
 
         <div v-for="s in sections" :key="s.kind" class="catalog-section">
           <button
