@@ -341,6 +341,19 @@ export default {
     // every node/edge that isn't part of the focused subgraph. Same shape as
     // the Mermaid build so the route watcher logic translates 1:1.
     const focus = ref(null);   // null | { kind: 'node'|'edge', id: string }
+
+    // Reassign focus only when it changes by value. Graph-click handlers
+    // set focus and then call router.push; the resulting route watcher
+    // would otherwise re-assign a structurally-equal-but-fresh object,
+    // double-firing applyFocus → two dagre recomputes + two queued fit
+    // animations per click. Dedupe at the setter so the watcher fires
+    // once per logical change.
+    function setFocus(next) {
+      const cur = focus.value;
+      if (cur === next) return;
+      if (cur && next && cur.kind === next.kind && cur.id === next.id) return;
+      focus.value = next;
+    }
     const view = ref(loadView());
     const orientation = ref(loadOrientation());
 
@@ -455,9 +468,14 @@ export default {
           if (p) n.position(p);
         });
       });
-      // Frame the visible subgraph. Animated so the user sees the
-      // transition rather than a jarring snap; the ':visible' selector
-      // keeps hidden nodes out of the bounding box.
+      // Frame the visible subgraph. cy.stop(true, true) clears any
+      // queued/in-flight animation and jumps it to its end state before
+      // the new one starts — without it, rapid chained clicks would
+      // stack 250ms animations sequentially (click → click → click =
+      // 750ms of camera churn). Animated so the user sees the
+      // transition rather than a jarring snap; ':visible' keeps hidden
+      // nodes out of the bounding box.
+      cy.stop(true, true);
       cy.animate({ fit: { eles: cy.nodes(':visible'), padding: 30 } }, { duration: 250 });
     }
     watch(focus, applyFocus);
@@ -472,17 +490,17 @@ export default {
       () => [route.name, route.params.name, route.params.id],
       ([name, partName, contractId]) => {
         if (name === 'part' && partName) {
-          focus.value = { kind: 'node', id: slug(partName) };
+          setFocus({ kind: 'node', id: slug(partName) });
         } else if (name === 'contract' && contractId) {
-          focus.value = { kind: 'edge', id: contractId };
+          setFocus({ kind: 'edge', id: contractId });
         } else if (name === 'home') {
-          focus.value = null;
+          setFocus(null);
         }
       }
     );
 
     function clearFocus() {
-      focus.value = null;
+      setFocus(null);
       if (route.name !== 'home') router.push('/');
     }
 
@@ -577,12 +595,12 @@ export default {
 
         cy.on('tap', 'node', (e) => {
           const node = e.target;
-          focus.value = { kind: 'node', id: node.id() };
+          setFocus({ kind: 'node', id: node.id() });
           router.push(`/parts/${encodeURIComponent(node.data('name'))}`);
         });
         cy.on('tap', 'edge', (e) => {
           const edge = e.target;
-          focus.value = { kind: 'edge', id: edge.data('contractId') };
+          setFocus({ kind: 'edge', id: edge.data('contractId') });
           router.push(`/contracts/${encodeURIComponent(edge.data('contractId'))}`);
         });
         cy.on('tap', (e) => {
@@ -601,10 +619,10 @@ export default {
 
     onMounted(render);
     watch(retryNonce, () => { allParts = []; allContracts = []; render(); });
-    watch(project, () => { allParts = []; allContracts = []; focus.value = null; render(); });
+    watch(project, () => { allParts = []; allContracts = []; setFocus(null); render(); });
     watch(view, () => {
       saveView(view.value);
-      focus.value = null;
+      setFocus(null);
       render();
     });
     watch(orientation, () => {
