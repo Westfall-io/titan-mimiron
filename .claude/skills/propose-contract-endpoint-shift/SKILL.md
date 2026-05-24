@@ -1,6 +1,6 @@
 ---
 name: propose-contract-endpoint-shift
-description: Propose a structural endpoint change for an existing contract — e.g. "this binding's owner should be a different container", "swap this connection's counterparty to the new prod service". Use when one or both endpoint parts of a contract were set wrong on registration and need correction without losing the contract id, version history, or proposal trail. Pre-validates the new endpoints against the contract's source/target rule and the widened uniqueness key from #42, then POSTs to /contracts/{contract_id}/endpoint-proposals. Does NOT accept the proposal — acceptance is the deliberate counterpart via /accept-contract-endpoint-shift.
+description: "Propose a structural endpoint change for an existing contract — e.g. \"this binding's owner should be a different container\", \"swap this connection's counterparty to the new prod service\". Use when one or both endpoint parts of a contract were set wrong on registration and need correction without losing the contract id, version history, or proposal trail. Pre-validates the new endpoints against the contract's source/target rule and the widened uniqueness key from #42, then POSTs to /contracts/{contract_id}/endpoint-proposals. Does NOT accept the proposal — acceptance is the deliberate counterpart via /accept-contract-endpoint-shift."
 ---
 
 # propose-contract-endpoint-shift
@@ -22,7 +22,7 @@ by a different X-Actor** (proposer-doesn't-accept rule, with
 | Variable          | Required | Purpose                                          |
 | ----------------- | -------- | ------------------------------------------------ |
 | `TITAN_TYR_URL`   | yes      | Base URL of the API. No trailing slash.          |
-| `TITAN_TYR_TOKEN` | no       | Bearer token. Defaults to `sysmlv2`.             |
+| `TITAN_TYR_TOKEN` | no       | Bearer per-caller token (issue via `/issue-auth-token`). Required.             |
 | `TITAN_TYR_ACTOR` | no       | Identity for the X-Actor header. If unset, the proposal records `null` and the two-party rule cannot be enforced — warn the user that any acceptor will be allowed. |
 
 If `TITAN_TYR_URL` is unset, **stop and tell the user**. Don't guess.
