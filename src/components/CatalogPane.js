@@ -4,14 +4,15 @@ import * as api from '../api.js';
 import { search, retryNonce, project, catalogTab } from '../store.js';
 
 // Subtype groupings per catalog tab. Parts tab shows part subtypes; Interfaces
-// shows the interaction contract subtype; Connections shows binding + connection
-// contract subtypes. The grouping mirrors how the API already separates these
-// concepts (parts vs contracts; subtype discriminator) so the UI surface
-// matches the data shape — see issue #67.
+// shows interaction + binding (both are software-to-software agreements —
+// interaction is the protocol/schema, binding is the where-to-reach-it);
+// Connections shows the structural connection subtype only (build/runtime
+// dependencies that don't carry runtime data flow). See #67 for the initial
+// split and #70 for moving binding from Connections → Interfaces.
 const TAB_SUBTYPES = {
   parts: new Set(api.PART_SUBTYPES),
-  interfaces: new Set(['interaction']),
-  connections: new Set(['binding', 'connection']),
+  interfaces: new Set(['interaction', 'binding']),
+  connections: new Set(['connection']),
 };
 
 // Catalog: collapsible sections grouped by subtype, parts above contracts.

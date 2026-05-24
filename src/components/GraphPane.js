@@ -432,16 +432,15 @@ export default {
     }
     watch(focus, applyFocus);
 
-    // Keep focus following the route. The graph click handlers set focus
-    // *before* calling router.push, so the immediately-following watcher
-    // tick is a no-op on those (the new route's entity is the focus center).
-    // The watcher matters for navigations that DIDN'T originate in the
-    // graph — catalog row, header search, browser back, contract row in
-    // PartDetail, etc.
+    // Keep focus following the route. Catalog row clicks, header search,
+    // browser back, contract rows in PartDetail — all of these change the
+    // route, and the graph should converge on the new focus subgraph for
+    // each (#70: symmetric with clicking the same entity in the graph).
+    // Graph click handlers set focus *before* calling router.push, so the
+    // immediately-following watcher tick is a no-op on those.
     watch(
       () => [route.name, route.params.name, route.params.id],
       ([name, partName, contractId]) => {
-        if (!focus.value) return;
         if (name === 'part' && partName) {
           focus.value = { kind: 'node', id: slug(partName) };
         } else if (name === 'contract' && contractId) {
