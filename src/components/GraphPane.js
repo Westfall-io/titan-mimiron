@@ -429,16 +429,36 @@ export default {
     function applyFocus() {
       if (!cy) return;
       const sub = computeSubgraph(focus.value);
+      // Recompute dagre positions against just the visible subset so the
+      // focused 2-or-N-node neighbourhood fills the canvas instead of
+      // hanging in the same coordinate it had in the full graph. On the
+      // live database the unfocused nodes are often very far away, which
+      // left the focused subgraph stranded in a corner of empty space.
+      const parts = sub
+        ? partList.filter((p) => sub.visibleNodes.has(slug(p.name)))
+        : partList;
+      const contracts = sub
+        ? contractList.filter((c) => sub.visibleContracts.has(c.contract_id))
+        : contractList;
+      const positions = computeDagrePositions(parts, contracts, orientation.value);
       cy.batch(() => {
         if (!sub) {
           cy.elements().removeClass('hidden');
-          return;
+        } else {
+          cy.nodes().forEach((n) => n.toggleClass('hidden', !sub.visibleNodes.has(n.id())));
+          cy.edges().forEach((e) =>
+            e.toggleClass('hidden', !sub.visibleContracts.has(e.data('contractId')))
+          );
         }
-        cy.nodes().forEach((n) => n.toggleClass('hidden', !sub.visibleNodes.has(n.id())));
-        cy.edges().forEach((e) =>
-          e.toggleClass('hidden', !sub.visibleContracts.has(e.data('contractId')))
-        );
+        cy.nodes().forEach((n) => {
+          const p = positions[n.id()];
+          if (p) n.position(p);
+        });
       });
+      // Frame the visible subgraph. Animated so the user sees the
+      // transition rather than a jarring snap; the ':visible' selector
+      // keeps hidden nodes out of the bounding box.
+      cy.animate({ fit: { eles: cy.nodes(':visible'), padding: 30 } }, { duration: 250 });
     }
     watch(focus, applyFocus);
 
