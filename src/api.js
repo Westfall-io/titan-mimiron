@@ -128,6 +128,8 @@ export const TEMPLATE_KINDS = [
   'software',
   // Build / compose runtime
   'image', 'container', 'pod', 'compose',
+  // Helm-release umbrella (per #69 — K8s analog of compose).
+  'chart',
   // K8s runtime (M-C / archaedas#9) — ordered top-down through the request
   // path: ingress receives → routes-to → service selects → deployment runs.
   'ingress', 'service',
@@ -144,6 +146,7 @@ export const TEMPLATE_KINDS = [
 export const PART_SUBTYPES = [
   'software',
   'image', 'container', 'pod', 'compose',
+  'chart',
   'ingress', 'service',
   'deployment', 'statefulset', 'job',
   'secret', 'configmap',

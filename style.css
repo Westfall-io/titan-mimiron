@@ -558,6 +558,8 @@ a.project-chip:hover { background: rgba(61, 186, 122, 0.18); }
 .subtype-chip.subtype-ingress     { background: rgba(6, 214, 160, 0.10);  color: #06d6a0; border-color: rgba(6, 214, 160, 0.4); }
 .subtype-chip.subtype-secret      { background: rgba(239, 71, 111, 0.10); color: #ef476f; border-color: rgba(239, 71, 111, 0.4); }
 .subtype-chip.subtype-configmap   { background: rgba(155, 142, 181, 0.10); color: #9b8eb5; border-color: rgba(155, 142, 181, 0.4); }
+/* Helm chart umbrella (#69) — mature rose, warm-family cousin to compose. */
+.subtype-chip.subtype-chart       { background: rgba(163, 73, 110, 0.10); color: #a3496e; border-color: rgba(163, 73, 110, 0.4); }
 /* All contract subtypes share purple — text label conveys which kind. */
 .subtype-chip.subtype-interaction,
 .subtype-chip.subtype-binding,

@@ -5,31 +5,38 @@ import dagre from 'dagre';
 import * as api from '../api.js';
 import { retryNonce, search, project } from '../store.js';
 
-// Lifecycle tier ranks: K8s runtime objects at the top of a TB layout (or
-// left in LR), then compose / build tier, then image, then software at the
-// bottom/right. Edges in the catalog flow inconsistently across these tiers
-// (software→image builds-from, image→container instantiates, container→
-// software runs, container→compose member-of, service→deployment selects,
-// ingress→service routes-to), so the natural dagre ranking by edge
-// direction produces visually scrambled tiers. Pinning the rank per node
-// forces the canonical lifecycle reading order in both LR and TB.
+// Lifecycle tier ranks: umbrellas (chart, compose) at the top, then K8s
+// runtime through the request path, then the pod-as-bundling-node, then
+// the container spec + image artifact + software source at the bottom.
+// Edges in the catalog flow inconsistently across these tiers (software→
+// image builds-from, image→container instantiates, container→software
+// runs, compose→container composes, service→deployment selects, ingress→
+// service routes-to), so the natural dagre ranking by edge direction
+// produces visually scrambled tiers. Pinning the rank per node forces
+// the canonical lifecycle reading order in both LR and TB.
 //
-// Negative-extension scheme (per archaedas#9 lock-in): K8s subtypes occupy
-// negative tiers so the existing compose/build/image/software positions
-// don't shift in the graph users already read.
+// Negative-extension scheme (per archaedas#9 lock-in): K8s subtypes
+// occupy negative tiers so the existing compose/build/image/software
+// positions don't shift in graphs users already read. v2 (#69) adds the
+// `chart` umbrella above ingress and gives `pod` its own tier between
+// the deployment/statefulset/job controllers and the container spec.
 const TIER = {
+  // Umbrellas (chart per #69; compose pre-existing)
+  chart:       -3,
   // K8s runtime (M-A / archaedas#9)
   ingress:     -2,
   service:     -1,
   deployment:   0,
   statefulset:  0,
   job:          0,
-  // Existing compose/build/image/software (unchanged)
-  compose: 0,
-  pod: 1,
-  container: 1,
-  image: 2,
-  software: 3,
+  compose:      0,
+  // Pod is its own tier between the K8s controllers (at 0) and the
+  // container spec (at 2) — multi-container pods (sidecars / init) hang
+  // off a single pod node via the `composes` edge type from #69.
+  pod:          1,
+  container:    2,
+  image:        3,
+  software:     4,
 };
 
 // Same id mangling carried from the Mermaid era so the route → graph-node
@@ -48,6 +55,9 @@ const SUBTYPE_COLOR = {
   image:       '#a07ce5',
   pod:         '#3dc18a',
   compose:     '#d65a8e',
+  // K8s umbrella (per #69 — the Helm-release analog of compose; mature
+  // rose, in the same warm family as compose but distinct).
+  chart:       '#a3496e',
   // K8s runtime (M-A / archaedas#9)
   deployment:  '#4ecdc4',  // teal
   statefulset: '#26a69a',  // deep teal (close cousin to deployment)
