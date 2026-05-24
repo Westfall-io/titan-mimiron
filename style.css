@@ -905,6 +905,14 @@ a.project-chip:hover { background: rgba(61, 186, 122, 0.18); }
 }
 .kind-glyph.kind-bump  { color: var(--text3); }
 .kind-glyph.kind-shift { color: var(--amber); }
+/* Endpoint + name shifts (#75 slice 4 — titan-tyr #45 history.kind extension).
+   Distinct hues from subtype shift's amber so the three shift kinds are
+   immediately distinguishable in a long history list. Endpoint shift =
+   accent blue (mirrors the endpoint-link color in OpenEndpointShiftsPanel);
+   name shift = teal (neither blue nor amber, leaves the eye a clear
+   third visual slot). */
+.kind-glyph.kind-endpoint-shift { color: var(--accent); }
+.kind-glyph.kind-name-shift     { color: var(--teal); }
 
 .kind-label {
   font-family: var(--mono);
@@ -913,10 +921,38 @@ a.project-chip:hover { background: rgba(61, 186, 122, 0.18); }
   letter-spacing: 0.05em;
   color: var(--amber);
 }
+/* Override the amber on the new kinds so the kind-label color matches its
+   glyph color. */
+.history-row-endpoint_shift .kind-label { color: var(--accent); }
+.history-row-name_shift     .kind-label { color: var(--teal); }
 
 .history-row.history-row-subtype_shift {
   background: rgba(232, 168, 58, 0.04);
   border-color: rgba(232, 168, 58, 0.25);
+}
+.history-row.history-row-endpoint_shift {
+  background: rgba(74, 158, 255, 0.04);
+  border-color: rgba(74, 158, 255, 0.25);
+}
+.history-row.history-row-name_shift {
+  background: rgba(46, 196, 182, 0.04);
+  border-color: rgba(46, 196, 182, 0.25);
+}
+
+/* Inline before→after summary on shift-kind history rows. Code chips keep
+   the identifiers readable; the arrow is the prominent delimiter. */
+.shift-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+.shift-summary code {
+  background: var(--bg2);
+  color: var(--text2);
+  padding: 1px 4px;
+  border-radius: 2px;
 }
 
 /* ───── Open subtype-shifts panel ───── */

@@ -65,7 +65,7 @@ export default {
           <div class="topbar-row chips">
             <span class="updated-chip" :title="proj.created_at" v-if="proj.created_at">created {{ relativeTime(proj.created_at) }}</span>
             <span v-if="proj.created_by_actor" class="actor-chip" :title="'X-Actor at registration time'">registered by {{ proj.created_by_actor }}</span>
-            <span v-else class="actor-chip actor-anon" title="No X-Actor recorded">registered: anonymous</span>
+            <span v-else class="actor-chip actor-anon" title="No created_by_actor recorded — pre-titan-tyr-#87 row, registered before per-caller auth made attribution mandatory">registered: anonymous (legacy)</span>
             <span class="version-chip" :title="'parts tagged with this project'">{{ proj.part_count }} parts</span>
             <span class="version-chip" :title="'contracts tagged with this project'">{{ proj.contract_count }} contracts</span>
           </div>

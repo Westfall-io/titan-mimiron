@@ -91,7 +91,7 @@ export default {
             <router-link v-if="stamp.version" :to="'/templates/' + stamp.kind" class="template-chip" title="View template">tpl {{ stamp.kind }}@{{ stamp.version }}</router-link>
             <span class="updated-chip" :title="contract.updated_at">{{ relativeTime(contract.updated_at) }}</span>
             <span v-if="contract.created_by_actor" class="actor-chip" :title="'X-Actor at registration time'">registered by {{ contract.created_by_actor }}</span>
-            <span v-else class="actor-chip actor-anon" title="No X-Actor recorded — pre-v0.16.0 row or registered without attribution">registered: anonymous (legacy)</span>
+            <span v-else class="actor-chip actor-anon" title="No created_by_actor recorded — pre-titan-tyr-#87 row, registered before per-caller auth made attribution mandatory">registered: anonymous (legacy)</span>
           </div>
           <div class="topbar-row links">
             <router-link :to="'/parts/' + encodeURIComponent(contract.owner)" class="link-pill">owner: {{ contract.owner }}</router-link>
