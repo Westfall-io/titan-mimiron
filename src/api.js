@@ -88,6 +88,18 @@ export const listPartHistory = (name, { limit = 50, after = null } = {}) => {
 export const listPartSubtypeProposals = (name) =>
   request(`/parts/${encodeURIComponent(name)}/subtype-proposals`);
 
+// Name-shift proposals on parts (titan-tyr #45). Same read-only stance as
+// subtype-shifts — propose/accept happen via /propose-part-name-shift and
+// /accept-part-name-shift skills.
+export const listPartNameProposals = (name) =>
+  request(`/parts/${encodeURIComponent(name)}/name-proposals`);
+
+// Deletion proposals on parts (titan-tyr #76). Two-party + human-confirmation
+// rule on the acceptor side; mimiron renders the impact preview so a human
+// reading the proposal understands what cascades.
+export const listPartDeletionProposals = (name) =>
+  request(`/parts/${encodeURIComponent(name)}/deletion-proposals`);
+
 // Contracts (titan-tyr v0.10.0 added subtype: `interaction` | `binding`).
 // Owner/counterparty keys on contract responses are unchanged from v1.x —
 // the field rename to `owner_part`/`counterparty_part` is only on POST input,
@@ -113,6 +125,17 @@ export const listContractHistory = (id, { limit = 50, after = null } = {}) => {
 
 export const listContractSubtypeProposals = (id) =>
   request(`/contracts/${encodeURIComponent(id)}/subtype-proposals`);
+
+// Endpoint-shift proposals on contracts (titan-tyr #45). Owner/counterparty
+// re-pointing without losing contract id or version history.
+export const listContractEndpointProposals = (id) =>
+  request(`/contracts/${encodeURIComponent(id)}/endpoint-proposals`);
+
+// Deletion proposals on contracts (titan-tyr #69). Soft-delete with audit
+// trail; same propose/accept handshake, but the contract row is hidden
+// from default reads once accepted.
+export const listContractDeletionProposals = (id) =>
+  request(`/contracts/${encodeURIComponent(id)}/deletion-proposals`);
 
 // Templates. The eight kinds today: software, container, image, pod, compose,
 // interaction, binding, connection. `GET /templates/{kind}` returns the active

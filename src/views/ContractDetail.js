@@ -4,9 +4,11 @@ import { renderMarkdown, extractStamp } from '../markdown.js';
 import { relativeTime } from '../util.js';
 import HistoryPanel from '../components/HistoryPanel.js';
 import OpenShiftsPanel from '../components/OpenShiftsPanel.js';
+import OpenEndpointShiftsPanel from '../components/OpenEndpointShiftsPanel.js';
+import OpenDeletionsPanel from '../components/OpenDeletionsPanel.js';
 
 export default {
-  components: { HistoryPanel, OpenShiftsPanel },
+  components: { HistoryPanel, OpenShiftsPanel, OpenEndpointShiftsPanel, OpenDeletionsPanel },
   props: { id: { type: String, required: true } },
   setup(props) {
     const contract = ref(null);
@@ -107,6 +109,8 @@ export default {
         </div>
         <div class="detail-body markdown-body" v-html="renderedBody"></div>
         <open-shifts-panel kind="contract" :id="contract.contract_id" />
+        <open-endpoint-shifts-panel :id="contract.contract_id" />
+        <open-deletions-panel kind="contract" :id="contract.contract_id" />
         <history-panel kind="contract" :id="contract.contract_id" />
       </template>
     </div>

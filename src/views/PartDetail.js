@@ -5,9 +5,11 @@ import { renderMarkdown, extractStamp } from '../markdown.js';
 import { relativeTime, repoLink, trackerLink } from '../util.js';
 import HistoryPanel from '../components/HistoryPanel.js';
 import OpenShiftsPanel from '../components/OpenShiftsPanel.js';
+import OpenNameShiftsPanel from '../components/OpenNameShiftsPanel.js';
+import OpenDeletionsPanel from '../components/OpenDeletionsPanel.js';
 
 export default {
-  components: { HistoryPanel, OpenShiftsPanel },
+  components: { HistoryPanel, OpenShiftsPanel, OpenNameShiftsPanel, OpenDeletionsPanel },
   props: { name: { type: String, required: true } },
   setup(props) {
     const route = useRoute();
@@ -110,6 +112,8 @@ export default {
           </div>
         </div>
         <open-shifts-panel kind="part" :id="part.name" />
+        <open-name-shifts-panel :name="part.name" />
+        <open-deletions-panel kind="part" :id="part.name" />
         <history-panel kind="part" :id="part.name" />
       </template>
     </div>
