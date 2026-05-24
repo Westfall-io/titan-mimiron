@@ -3,7 +3,7 @@ import { useRouter, useRoute } from 'vue-router';
 import cytoscape from 'cytoscape';
 import dagre from 'dagre';
 import * as api from '../api.js';
-import { retryNonce, search, project } from '../store.js';
+import { retryNonce, search, project, includeDeleted } from '../store.js';
 
 // Lifecycle tier ranks: umbrellas (chart, compose) at the top, then K8s
 // runtime through the request path, then the pod-as-bundling-node, then
@@ -222,10 +222,12 @@ function computeDagrePositions(parts, contracts, orientation) {
 function buildElements(parts, contracts, positions) {
   const elements = [];
   for (const p of parts) {
+    const classes = ['subtype-' + p.subtype];
+    if (p.deleted_at) classes.push('deleted');
     const node = {
       group: 'nodes',
       data: { id: slug(p.name), label: p.name, name: p.name, subtype: p.subtype },
-      classes: 'subtype-' + p.subtype,
+      classes: classes.join(' '),
     };
     const pos = positions && positions[slug(p.name)];
     if (pos) node.position = pos;
@@ -237,6 +239,7 @@ function buildElements(parts, contracts, positions) {
     const ctype = c.connection_type ? `${c.subtype}/${c.connection_type}` : c.subtype;
     const classes = ['edge-' + c.subtype];
     if (c.connection_type) classes.push('ct-' + c.connection_type);
+    if (c.deleted_at) classes.push('deleted');
     elements.push({
       group: 'edges',
       data: {
@@ -297,6 +300,14 @@ const CY_STYLE = [
   }},
   { selector: 'node.dim', style: { 'opacity': 0.25 }},
   { selector: 'node.hidden', style: { 'display': 'none' }},
+  // Soft-deleted nodes (#75 slice 3): muted opacity + dashed border so they
+  // read as 'present in the data but retired' alongside active rows. Only
+  // visible when the header's `?include_deleted=true` toggle is on.
+  { selector: 'node.deleted', style: {
+    'opacity': 0.5,
+    'border-style': 'dashed',
+    'border-color': '#7a7f8a',
+  }},
 
   // Edges — base
   { selector: 'edge', style: {
@@ -327,6 +338,14 @@ const CY_STYLE = [
   }},
   { selector: 'edge.dim', style: { 'opacity': 0.2 }},
   { selector: 'edge.hidden', style: { 'display': 'none' }},
+  // Soft-deleted edges (#75 slice 3): muted + dashed (the dashed style
+  // collides with edge-connection's existing dash, but connection edges
+  // are already dashed at full opacity, so layering deleted just dims
+  // them further — readable enough).
+  { selector: 'edge.deleted', style: {
+    'opacity': 0.3,
+    'line-style': 'dashed',
+  }},
 ];
 
 export default {
@@ -544,8 +563,12 @@ export default {
       try {
         if (allParts.length === 0) {
           // Server-side `?project=` filter mirrors the catalog pane so both
-          // surfaces show the same scoped subset.
-          const opts = project.value ? { project: project.value } : {};
+          // surfaces show the same scoped subset. `includeDeleted` propagates
+          // the same way so the graph and catalog stay coherent — toggling
+          // it in the header re-fetches both (#75 slice 3).
+          const opts = {};
+          if (project.value) opts.project = project.value;
+          if (includeDeleted.value) opts.includeDeleted = true;
           const [p, c] = await Promise.all([
             api.fetchAll(api.listParts, opts),
             api.fetchAll(api.listContracts, opts),
@@ -620,6 +643,7 @@ export default {
     onMounted(render);
     watch(retryNonce, () => { allParts = []; allContracts = []; render(); });
     watch(project, () => { allParts = []; allContracts = []; setFocus(null); render(); });
+    watch(includeDeleted, () => { allParts = []; allContracts = []; setFocus(null); render(); });
     watch(view, () => {
       saveView(view.value);
       setFocus(null);

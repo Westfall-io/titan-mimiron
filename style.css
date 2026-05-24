@@ -146,6 +146,34 @@ html, body {
 .health-dot.health-down { background: var(--coral); box-shadow: 0 0 6px rgba(224, 90, 78, 0.6); }
 .health-dot.health-unknown { background: var(--text3); }
 
+/* Show-deleted toggle (#75 slice 3). Off state reads as a muted chip;
+   on state borrows the coral palette already used for deletion warnings
+   elsewhere so the visual link is obvious. */
+.deleted-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text3);
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: color 100ms, background 100ms, border-color 100ms;
+}
+.deleted-toggle:hover { color: var(--text2); border-color: var(--border2); }
+.deleted-toggle.active {
+  color: var(--coral);
+  background: rgba(224, 90, 78, 0.10);
+  border-color: rgba(224, 90, 78, 0.4);
+}
+.deleted-toggle-icon { font-size: 11px; line-height: 1; }
+.deleted-toggle-label { font-size: 10px; }
+
 /* ───── Main layout ───── */
 
 #app-main {
@@ -263,6 +291,25 @@ body.is-resizing * { cursor: col-resize !important; user-select: none !important
 
 .catalog-row:hover { background: var(--bg3); border-left-color: var(--border2); }
 .catalog-row.active { background: var(--accent2); border-left-color: var(--accent); }
+/* Soft-deleted rows (#75 slice 3): muted opacity + strikethrough on the
+   name so they read as 'present but retired' next to active rows. Hover
+   restores opacity so the row stays clickable for audit. */
+.catalog-row.deleted { opacity: 0.55; }
+.catalog-row.deleted:hover { opacity: 1; }
+.catalog-row.deleted .row-name { text-decoration: line-through; text-decoration-color: var(--text3); }
+.deleted-chip {
+  margin-left: 6px;
+  font-size: 9px;
+  font-family: var(--mono);
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--coral);
+  background: rgba(224, 90, 78, 0.10);
+  border: 1px solid rgba(224, 90, 78, 0.3);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
 
 .row-name {
   font-size: 13px;

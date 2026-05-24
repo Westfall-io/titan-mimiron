@@ -1,6 +1,6 @@
 import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { search, health, catalogTab } from '../store.js';
+import { search, health, catalogTab, includeDeleted } from '../store.js';
 import ProjectPicker from './ProjectPicker.js';
 
 export default {
@@ -56,9 +56,14 @@ export default {
       return `API ${h.version} · status ${h.status} · db ${h.db}`;
     });
 
+    function toggleDeleted() {
+      includeDeleted.value = !includeDeleted.value;
+    }
+
     return {
       search, health, dotClass, dotTitle, isTemplatesRoute,
       isPartsTabActive, isInterfacesTabActive, isConnectionsTabActive,
+      includeDeleted, toggleDeleted,
     };
   },
   template: /* html */ `
@@ -80,6 +85,19 @@ export default {
         spellcheck="false"
       />
       <project-picker v-if="!isTemplatesRoute" />
+      <button
+        v-if="!isTemplatesRoute"
+        type="button"
+        class="deleted-toggle"
+        :class="{ active: includeDeleted }"
+        @click="toggleDeleted"
+        :title="includeDeleted
+          ? 'showing soft-deleted parts/contracts (muted). Click to hide.'
+          : 'hiding soft-deleted parts/contracts. Click to show them muted alongside active rows.'"
+      >
+        <span class="deleted-toggle-icon">⌫</span>
+        <span class="deleted-toggle-label">deleted</span>
+      </button>
       <div class="header-meta">
         <span v-if="health.version" class="api-version">tyr {{ health.version }}</span>
         <span class="health-dot" :class="dotClass" :title="dotTitle"></span>

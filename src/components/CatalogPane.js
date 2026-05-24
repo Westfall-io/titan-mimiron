@@ -1,7 +1,7 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import * as api from '../api.js';
-import { search, retryNonce, project, catalogTab } from '../store.js';
+import { search, retryNonce, project, catalogTab, includeDeleted } from '../store.js';
 
 // Subtype groupings per catalog tab. Parts tab shows part subtypes; Interfaces
 // shows interaction + binding (both are software-to-software agreements —
@@ -142,7 +142,11 @@ export default {
         // Server-side `?project=` filter when the picker is set; null = all
         // (no param). Re-fetches whenever the project picker changes so the
         // filter source-of-truth is the provider, not a client-side prune.
-        const opts = project.value ? { project: project.value } : {};
+        // `includeDeleted` adds `?include_deleted=true` so soft-deleted rows
+        // surface alongside active ones with muted styling (#75 slice 3).
+        const opts = {};
+        if (project.value) opts.project = project.value;
+        if (includeDeleted.value) opts.includeDeleted = true;
         const [p, c] = await Promise.all([
           api.fetchAll(api.listParts, opts),
           api.fetchAll(api.listContracts, opts),
@@ -159,6 +163,7 @@ export default {
     onMounted(load);
     watch(retryNonce, load);
     watch(project, load);
+    watch(includeDeleted, load);
 
     return {
       loading, error, sections, collapsed, toggle,
@@ -193,9 +198,9 @@ export default {
                 :key="p.name"
                 :to="'/parts/' + encodeURIComponent(p.name)"
                 class="catalog-row"
-                :class="{ active: p.name === activePartName }"
+                :class="{ active: p.name === activePartName, deleted: p.deleted_at }"
               >
-                <div class="row-name">{{ p.name }}</div>
+                <div class="row-name">{{ p.name }}<span v-if="p.deleted_at" class="deleted-chip" :title="'soft-deleted at ' + p.deleted_at">deleted</span></div>
                 <div class="row-meta">
                   <span class="version-chip">v{{ p.version }}</span>
                   <router-link v-if="p.project" :to="'/projects/' + encodeURIComponent(p.project)" class="project-chip" @click.stop :title="'project: ' + p.project">{{ p.project }}</router-link>
@@ -210,11 +215,12 @@ export default {
                 :key="c.contract_id"
                 :to="'/contracts/' + encodeURIComponent(c.contract_id)"
                 class="catalog-row"
-                :class="{ active: c.contract_id === activeContractId }"
+                :class="{ active: c.contract_id === activeContractId, deleted: c.deleted_at }"
               >
                 <div class="row-name">
                   <span class="contract-pair">{{ c.owner }} → {{ c.counterparty }}</span>
                   <span v-if="c.connection_type" class="connection-type-chip connection-type-mini">{{ c.connection_type }}</span>
+                  <span v-if="c.deleted_at" class="deleted-chip" :title="'soft-deleted at ' + c.deleted_at">deleted</span>
                 </div>
                 <div class="row-meta">
                   <span class="version-chip">v{{ c.version }}</span>

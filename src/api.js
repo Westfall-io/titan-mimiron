@@ -52,12 +52,13 @@ export const health = () => request('/health', { auth: false });
 // reserved sentinel `__none__` for unprojected rows. List + detail responses
 // also carry optional `project: str | null` and `created_by_actor: str | null`
 // fields (additive in v0.16.0/v0.18.0; null on rows pre-dating them).
-export const listParts = ({ limit = 50, after = null, match = null, subtype = null, project = null } = {}) => {
+export const listParts = ({ limit = 50, after = null, match = null, subtype = null, project = null, includeDeleted = false } = {}) => {
   const p = new URLSearchParams({ limit });
   if (after) p.set('after', after);
   if (match) p.set('match', match);
   if (subtype) p.set('subtype', subtype);
   if (project) p.set('project', project);
+  if (includeDeleted) p.set('include_deleted', 'true');
   return request(`/parts?${p}`);
 };
 
@@ -106,11 +107,12 @@ export const listPartDeletionProposals = (name) =>
 // which mimiron doesn't exercise (read-only MVP). Optional `?project=` filter
 // (provider v0.18.0+, #44): same semantics as listParts. List + detail
 // responses also carry optional `project` + `created_by_actor`.
-export const listContracts = ({ limit = 50, after = null, subtype = null, project = null } = {}) => {
+export const listContracts = ({ limit = 50, after = null, subtype = null, project = null, includeDeleted = false } = {}) => {
   const p = new URLSearchParams({ limit });
   if (after) p.set('after', after);
   if (subtype) p.set('subtype', subtype);
   if (project) p.set('project', project);
+  if (includeDeleted) p.set('include_deleted', 'true');
   return request(`/contracts?${p}`);
 };
 
