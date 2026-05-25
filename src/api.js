@@ -52,12 +52,13 @@ export const health = () => request('/health', { auth: false });
 // reserved sentinel `__none__` for unprojected rows. List + detail responses
 // also carry optional `project: str | null` and `created_by_actor: str | null`
 // fields (additive in v0.16.0/v0.18.0; null on rows pre-dating them).
-export const listParts = ({ limit = 50, after = null, match = null, subtype = null, project = null } = {}) => {
+export const listParts = ({ limit = 50, after = null, match = null, subtype = null, project = null, includeDeleted = false } = {}) => {
   const p = new URLSearchParams({ limit });
   if (after) p.set('after', after);
   if (match) p.set('match', match);
   if (subtype) p.set('subtype', subtype);
   if (project) p.set('project', project);
+  if (includeDeleted) p.set('include_deleted', 'true');
   return request(`/parts?${p}`);
 };
 
@@ -88,17 +89,30 @@ export const listPartHistory = (name, { limit = 50, after = null } = {}) => {
 export const listPartSubtypeProposals = (name) =>
   request(`/parts/${encodeURIComponent(name)}/subtype-proposals`);
 
+// Name-shift proposals on parts (titan-tyr #45). Same read-only stance as
+// subtype-shifts — propose/accept happen via /propose-part-name-shift and
+// /accept-part-name-shift skills.
+export const listPartNameProposals = (name) =>
+  request(`/parts/${encodeURIComponent(name)}/name-proposals`);
+
+// Deletion proposals on parts (titan-tyr #76). Two-party + human-confirmation
+// rule on the acceptor side; mimiron renders the impact preview so a human
+// reading the proposal understands what cascades.
+export const listPartDeletionProposals = (name) =>
+  request(`/parts/${encodeURIComponent(name)}/deletion-proposals`);
+
 // Contracts (titan-tyr v0.10.0 added subtype: `interaction` | `binding`).
 // Owner/counterparty keys on contract responses are unchanged from v1.x —
 // the field rename to `owner_part`/`counterparty_part` is only on POST input,
 // which mimiron doesn't exercise (read-only MVP). Optional `?project=` filter
 // (provider v0.18.0+, #44): same semantics as listParts. List + detail
 // responses also carry optional `project` + `created_by_actor`.
-export const listContracts = ({ limit = 50, after = null, subtype = null, project = null } = {}) => {
+export const listContracts = ({ limit = 50, after = null, subtype = null, project = null, includeDeleted = false } = {}) => {
   const p = new URLSearchParams({ limit });
   if (after) p.set('after', after);
   if (subtype) p.set('subtype', subtype);
   if (project) p.set('project', project);
+  if (includeDeleted) p.set('include_deleted', 'true');
   return request(`/contracts?${p}`);
 };
 
@@ -113,6 +127,17 @@ export const listContractHistory = (id, { limit = 50, after = null } = {}) => {
 
 export const listContractSubtypeProposals = (id) =>
   request(`/contracts/${encodeURIComponent(id)}/subtype-proposals`);
+
+// Endpoint-shift proposals on contracts (titan-tyr #45). Owner/counterparty
+// re-pointing without losing contract id or version history.
+export const listContractEndpointProposals = (id) =>
+  request(`/contracts/${encodeURIComponent(id)}/endpoint-proposals`);
+
+// Deletion proposals on contracts (titan-tyr #69). Soft-delete with audit
+// trail; same propose/accept handshake, but the contract row is hidden
+// from default reads once accepted.
+export const listContractDeletionProposals = (id) =>
+  request(`/contracts/${encodeURIComponent(id)}/deletion-proposals`);
 
 // Templates. The eight kinds today: software, container, image, pod, compose,
 // interaction, binding, connection. `GET /templates/{kind}` returns the active

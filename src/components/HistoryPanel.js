@@ -136,17 +136,31 @@ export default {
           </div>
           <div v-for="(e, i) in entries" :key="(e.entryKind || 'x') + '-' + e.version + '-' + (e.updated_at || i)" class="history-row" :class="'history-row-' + (e.entryKind || 'body_bump')">
             <span v-if="e.entryKind === 'subtype_shift'" class="kind-glyph kind-shift" title="subtype shift — accepted via /accept-…-subtype-shift skill">↻</span>
+            <span v-else-if="e.entryKind === 'endpoint_shift'" class="kind-glyph kind-endpoint-shift" title="endpoint shift — owner / counterparty re-pointed via /accept-contract-endpoint-shift skill">⇄</span>
+            <span v-else-if="e.entryKind === 'name_shift'" class="kind-glyph kind-name-shift" title="name shift — part renamed via /accept-part-name-shift skill">✎</span>
             <span v-else-if="e.entryKind === 'body_bump'" class="kind-glyph kind-bump" title="body bump — accepted content proposal">●</span>
             <span class="version-chip">v{{ e.version }}</span>
             <span v-if="e.entryKind === 'subtype_shift'" class="kind-label">subtype shift</span>
+            <span v-else-if="e.entryKind === 'endpoint_shift'" class="kind-label">endpoint shift</span>
+            <span v-else-if="e.entryKind === 'name_shift'" class="kind-label">name shift</span>
+            <span v-if="e.entryKind === 'endpoint_shift' && (e.from_owner || e.to_owner)" class="shift-summary">
+              <code>{{ e.from_owner }} → {{ e.from_counterparty }}</code>
+              <span class="shift-arrow">⇒</span>
+              <code>{{ e.to_owner }} → {{ e.to_counterparty }}</code>
+            </span>
+            <span v-if="e.entryKind === 'name_shift' && (e.from_name || e.to_name)" class="shift-summary">
+              <code>{{ e.from_name }}</code>
+              <span class="shift-arrow">→</span>
+              <code>{{ e.to_name }}</code>
+            </span>
             <span v-if="e.status" class="proposal-chip">{{ e.status }}</span>
-            <span v-else-if="i === 0 && !activeVersion && e.entryKind !== 'subtype_shift'" class="current-marker">current</span>
+            <span v-else-if="i === 0 && !activeVersion && !['subtype_shift', 'endpoint_shift', 'name_shift'].includes(e.entryKind)" class="current-marker">current</span>
             <span v-if="e.updated_at" class="updated-chip" :title="e.updated_at">{{ relativeTime(e.updated_at) }}</span>
             <span v-if="e.single_operator_override" class="override-chip" title="Accepted under single-operator override (?single_operator=true) — bypassed the proposer-doesn't-accept rule. Visible by design so the bypass is auditable.">⚠ single-operator override</span>
             <span v-if="e.proposer_actor" class="actor-chip actor-chip-mini" :title="'X-Actor when this version was proposed'">prop {{ e.proposer_actor }}</span>
-            <span v-else-if="e.entryKind === 'body_bump' || e.status" class="actor-chip actor-chip-mini actor-anon" title="No X-Actor at propose time — two-party rule unenforceable on this entry">prop anonymous</span>
+            <span v-else-if="e.entryKind === 'body_bump' || e.status" class="actor-chip actor-chip-mini actor-anon" title="No proposer_actor recorded — pre-titan-tyr-#87 row, two-party rule unenforceable on this entry">prop anonymous (legacy)</span>
             <span v-if="e.acceptor_actor" class="actor-chip actor-chip-mini" :title="'X-Actor at accept time'">acc {{ e.acceptor_actor }}</span>
-            <span v-else-if="(e.entryKind === 'body_bump' && !e.status) || (e.status === 'accepted')" class="actor-chip actor-chip-mini actor-anon" title="No X-Actor recorded at accept time">acc anonymous</span>
+            <span v-else-if="(e.entryKind === 'body_bump' && !e.status) || (e.status === 'accepted')" class="actor-chip actor-chip-mini actor-anon" title="No acceptor_actor recorded — pre-titan-tyr-#87 row, accept happened before per-caller auth made attribution mandatory">acc anonymous (legacy)</span>
           </div>
         </div>
       </div>

@@ -64,6 +64,45 @@ window.addEventListener('hashchange', () => {
 
 export { PROJECT_NONE };
 
+// Include-deleted toggle (titan-tyr #69 / #76, mimiron #75 slice 3). When
+// on, list endpoints get `?include_deleted=true` and soft-deleted rows
+// surface alongside active ones with muted styling so reviewers can audit
+// what's been retired. URL-query persisted (`?deleted=1`) for the same
+// reasons as the project filter: shareable, survives reload, multi-tab
+// coherent. Off by default — the catalog reads as "current state" unless
+// explicitly opted in.
+function readDeletedFromUrl() {
+  const sources = [];
+  const hash = window.location.hash || '';
+  const qIndex = hash.indexOf('?');
+  if (qIndex >= 0) sources.push(new URLSearchParams(hash.slice(qIndex + 1)));
+  if (window.location.search) sources.push(new URLSearchParams(window.location.search));
+  for (const s of sources) {
+    if (s.get('deleted') === '1') return true;
+  }
+  return false;
+}
+
+export const includeDeleted = ref(readDeletedFromUrl());
+
+watch(includeDeleted, (v) => {
+  const hash = window.location.hash || '#/';
+  const [path, query] = hash.split('?');
+  const params = new URLSearchParams(query || '');
+  if (v) params.set('deleted', '1');
+  else params.delete('deleted');
+  const qs = params.toString();
+  const next = qs ? `${path}?${qs}` : path;
+  if (next !== hash) {
+    history.replaceState(null, '', next);
+  }
+});
+
+window.addEventListener('hashchange', () => {
+  const v = readDeletedFromUrl();
+  if (v !== includeDeleted.value) includeDeleted.value = v;
+});
+
 // Catalog left-pane tab — drives both the header active-state highlight and
 // the CatalogPane section filter. Three values: 'parts' (default), 'interfaces'
 // (interaction contracts only), 'connections' (binding + connection contracts).
