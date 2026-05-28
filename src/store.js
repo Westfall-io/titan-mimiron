@@ -103,6 +103,46 @@ window.addEventListener('hashchange', () => {
   if (v !== includeDeleted.value) includeDeleted.value = v;
 });
 
+// Agent filter (#79). An agent is a developer who owns a single GitHub
+// repository — identified by the `created_by_actor` value on parts and
+// contracts (titan-tyr #54). Only meaningful when one of the agent-*
+// graph views (agent-internal / agent-external) is active; the
+// agent-interfaces view is global (no agent selection needed). URL-query
+// persisted as `?agent=<slug>` for the same shareability reasons as the
+// project filter.
+function readAgentFromUrl() {
+  const sources = [];
+  const hash = window.location.hash || '';
+  const qIndex = hash.indexOf('?');
+  if (qIndex >= 0) sources.push(new URLSearchParams(hash.slice(qIndex + 1)));
+  if (window.location.search) sources.push(new URLSearchParams(window.location.search));
+  for (const s of sources) {
+    const v = s.get('agent');
+    if (v) return v;
+  }
+  return null;
+}
+
+export const agent = ref(readAgentFromUrl());
+
+watch(agent, (v) => {
+  const hash = window.location.hash || '#/';
+  const [path, query] = hash.split('?');
+  const params = new URLSearchParams(query || '');
+  if (v) params.set('agent', v);
+  else params.delete('agent');
+  const qs = params.toString();
+  const next = qs ? `${path}?${qs}` : path;
+  if (next !== hash) {
+    history.replaceState(null, '', next);
+  }
+});
+
+window.addEventListener('hashchange', () => {
+  const v = readAgentFromUrl();
+  if (v !== agent.value) agent.value = v;
+});
+
 // Catalog left-pane tab — drives both the header active-state highlight and
 // the CatalogPane section filter. Three values: 'parts' (default), 'interfaces'
 // (interaction contracts only), 'connections' (binding + connection contracts).

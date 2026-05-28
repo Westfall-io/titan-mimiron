@@ -718,6 +718,46 @@ a.project-chip:hover { background: rgba(61, 186, 122, 0.18); }
 .project-picker-select:hover { border-color: var(--accent2); }
 .project-picker-select:focus { outline: 1px solid var(--accent); outline-offset: 1px; }
 
+/* Agent picker (#79) — lives in the GraphPane toolbar adjacent to the view
+   tabs, not in the header (it's coupled to the agent-* views and only
+   visible when one of them is active). Same select-box styling as the
+   project picker so the two pickers read as the same family of control. */
+.agent-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text3);
+}
+.agent-picker-label {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 9px;
+}
+.agent-picker-select {
+  appearance: none;
+  background: var(--bg2);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  padding: 3px 24px 3px 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  cursor: pointer;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text3) 50%),
+    linear-gradient(135deg, var(--text3) 50%, transparent 50%);
+  background-position:
+    calc(100% - 12px) 50%,
+    calc(100% - 8px) 50%;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+}
+.agent-picker-select:hover { border-color: var(--accent2); }
+.agent-picker-select:focus { outline: 1px solid var(--accent); outline-offset: 1px; }
+
 .topbar-name {
   font-family: var(--mono);
   font-size: 13px;

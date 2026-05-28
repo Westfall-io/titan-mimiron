@@ -3,7 +3,8 @@ import { useRouter, useRoute } from 'vue-router';
 import cytoscape from 'cytoscape';
 import dagre from 'dagre';
 import * as api from '../api.js';
-import { retryNonce, search, project, includeDeleted } from '../store.js';
+import { retryNonce, search, project, includeDeleted, agent } from '../store.js';
+import AgentPicker from './AgentPicker.js';
 
 // Lifecycle tier ranks: umbrellas (chart, compose) at the top, then K8s
 // runtime through the request path, then the pod-as-bundling-node, then
@@ -72,11 +73,32 @@ const SUBTYPE_COLOR = {
 // resetting user state. The 'devops' id was kept after the 'DevOps' →
 // 'Runtime' rename in M-B (archaedas#9) so existing localStorage values
 // keep resolving.
+// View tabs split into two semantic groups (#79):
+//   - subtype views (all / software / runtime): filter by part-subtype shape
+//   - agent views (interfaces / internal / external): filter by ownership
+//     boundary (`created_by_actor` = the repo that owns the part)
+//
+// Both groups render in one flat row in the toolbar; UX call deferred for
+// when the count justifies grouping into two rows or a dropdown.
 const VIEWS = [
   { id: 'all', label: 'All' },
   { id: 'software', label: 'Software' },
   { id: 'devops', label: 'Runtime' },
+  // Agent-perspective views (#79). agent-interfaces is global (cross-agent
+  // edges, no agent selection needed). agent-internal + agent-external
+  // both require the agent picker to be set; render empty + prompt if not.
+  { id: 'agent-interfaces', label: 'Agent Interfaces' },
+  { id: 'agent-internal',   label: 'Agent Internal' },
+  { id: 'agent-external',   label: 'Agent External' },
 ];
+
+// Which view ids actually consult the agent picker. The picker UI only
+// renders when one of these is active; the agent ref still updates on
+// other views (URL-shareable) but is inert.
+const AGENT_PICKER_VIEWS = new Set(['agent-internal', 'agent-external']);
+// Which view ids are agent-perspective at all (drives toolbar grouping
+// + the empty-state copy when an agent isn't picked).
+const AGENT_VIEWS = new Set(['agent-interfaces', 'agent-internal', 'agent-external']);
 
 // Software is parts-driven (every contract between software parts shows up,
 // regardless of subtype/connection_type); Runtime is edge-driven (binding +
@@ -99,8 +121,46 @@ const VIEW_FILTERS = {
   },
 };
 
-function filterForView(view, allParts, allContracts) {
+function filterForView(view, allParts, allContracts, agentSlug) {
   if (view === 'all') return { parts: allParts, contracts: allContracts };
+
+  // Agent-perspective views (#79). All three are edge-driven (start from
+  // edges that match the ownership predicate, pull in only the endpoints
+  // those edges touch — so isolated nodes don't clutter the view).
+  if (AGENT_VIEWS.has(view)) {
+    // Index parts by name → created_by_actor so each contract can answer
+    // "who owns each endpoint" in O(1). Null-actor parts (pre-titan-tyr-#87
+    // legacy) are excluded from any ownership predicate — they can't
+    // meaningfully be "owned by an agent".
+    const partByName = new Map();
+    for (const p of allParts) partByName.set(p.name, p);
+    const ownerOf = (name) => partByName.get(name)?.created_by_actor || null;
+
+    const matchEdge = (c) => {
+      const a = ownerOf(c.owner);
+      const b = ownerOf(c.counterparty);
+      if (view === 'agent-interfaces') {
+        // Cross-agent: both owners present + different.
+        return a && b && a !== b;
+      }
+      if (view === 'agent-internal') {
+        // Internal: both endpoints owned by the selected agent.
+        return agentSlug && a === agentSlug && b === agentSlug;
+      }
+      if (view === 'agent-external') {
+        // External: exactly one endpoint owned by the selected agent.
+        return agentSlug && ((a === agentSlug) !== (b === agentSlug));
+      }
+      return false;
+    };
+
+    const contracts = allContracts.filter(matchEdge);
+    const endpoints = new Set();
+    for (const c of contracts) { endpoints.add(c.owner); endpoints.add(c.counterparty); }
+    const parts = allParts.filter((p) => endpoints.has(p.name));
+    return { parts, contracts };
+  }
+
   const f = VIEW_FILTERS[view];
   if (!f) return { parts: allParts, contracts: allContracts };
   if (f.mode === 'parts') {
@@ -349,6 +409,7 @@ const CY_STYLE = [
 ];
 
 export default {
+  components: { AgentPicker },
   setup() {
     const router = useRouter();
     const route = useRoute();
@@ -383,6 +444,13 @@ export default {
     let contractList = [];
     let allParts = [];
     let allContracts = [];
+    // Reactive mirror of allParts so the AgentPicker (#79) can derive its
+    // option list (deduped non-null `created_by_actor` values) without
+    // having to re-fetch /parts itself. Kept in sync at every assignment
+    // site below; readers should only touch `.value`.
+    const allPartsRef = ref([]);
+    const isAgentPickerView = computed(() => AGENT_PICKER_VIEWS.has(view.value));
+    const isAgentView = computed(() => AGENT_VIEWS.has(view.value));
 
     // For contract routes we need owner+counterparty; fetch the contract
     // to learn them, then highlight both endpoints.
@@ -575,9 +643,19 @@ export default {
           ]);
           allParts = p;
           allContracts = c;
+          allPartsRef.value = p;
         }
 
-        const { parts, contracts } = filterForView(view.value, allParts, allContracts);
+        // agent-internal / agent-external need a picked agent to be
+        // meaningful. Short-circuit BEFORE filterForView so the empty-view
+        // copy can say "pick an agent" instead of generic "no parts".
+        if (AGENT_PICKER_VIEWS.has(view.value) && !agent.value) {
+          counts.value = { parts: 0, contracts: 0, bySubtype: { interaction: 0, binding: 0, connection: 0 } };
+          status.value = 'agent-unpicked';
+          return;
+        }
+
+        const { parts, contracts } = filterForView(view.value, allParts, allContracts, agent.value);
         const bySubtype = { interaction: 0, binding: 0, connection: 0 };
         for (const c of contracts) if (c.subtype in bySubtype) bySubtype[c.subtype]++;
         counts.value = { parts: parts.length, contracts: contracts.length, bySubtype };
@@ -641,13 +719,23 @@ export default {
     }
 
     onMounted(render);
-    watch(retryNonce, () => { allParts = []; allContracts = []; render(); });
-    watch(project, () => { allParts = []; allContracts = []; setFocus(null); render(); });
-    watch(includeDeleted, () => { allParts = []; allContracts = []; setFocus(null); render(); });
+    watch(retryNonce, () => { allParts = []; allContracts = []; allPartsRef.value = []; render(); });
+    watch(project, () => { allParts = []; allContracts = []; allPartsRef.value = []; setFocus(null); render(); });
+    watch(includeDeleted, () => { allParts = []; allContracts = []; allPartsRef.value = []; setFocus(null); render(); });
     watch(view, () => {
       saveView(view.value);
       setFocus(null);
       render();
+    });
+    // Agent picker change re-renders (re-runs filterForView) without
+    // re-fetching — agent is a client-side filter, not a server param.
+    // Skip re-render when no agent-* view is active (the agent value
+    // can change via URL/back-forward but is inert for subtype views).
+    watch(agent, () => {
+      if (AGENT_VIEWS.has(view.value)) {
+        setFocus(null);
+        render();
+      }
     });
     watch(orientation, () => {
       saveOrientation(orientation.value);
@@ -662,6 +750,8 @@ export default {
     return {
       status, error, counts, containerRef, focus, clearFocus,
       view, views: VIEWS, setView, orientation, toggleOrientation,
+      // #79 agent-perspective views
+      agent, isAgentPickerView, isAgentView, allPartsRef,
     };
   },
   template: /* html */ `
@@ -677,6 +767,7 @@ export default {
           :class="{ active: view === t.id }"
           @click="setView(t.id)"
         >{{ t.label }}</button>
+        <agent-picker v-if="isAgentPickerView" :parts="allPartsRef" />
         <span class="graph-tabs-spacer"></span>
         <button
           type="button"
@@ -688,7 +779,11 @@ export default {
       <div class="graph-stage">
         <div v-if="status === 'loading'" class="graph-loading">loading graph…</div>
         <div v-else-if="status === 'empty'" class="graph-empty">no parts registered</div>
+        <div v-else-if="status === 'empty-view' && view === 'agent-interfaces'" class="graph-empty">no cross-agent edges — every contract's two endpoints share the same <code>created_by_actor</code>, or the agents on each end are anonymous (legacy)</div>
+        <div v-else-if="status === 'empty-view' && view === 'agent-internal'" class="graph-empty">no internal edges for agent <code>{{ agent }}</code> — this agent's parts don't have contracts between each other</div>
+        <div v-else-if="status === 'empty-view' && view === 'agent-external'" class="graph-empty">no external edges for agent <code>{{ agent }}</code> — none of this agent's parts have contracts crossing the ownership boundary</div>
         <div v-else-if="status === 'empty-view'" class="graph-empty">no parts in this view — switch tabs or register parts of the matching subtype</div>
+        <div v-else-if="status === 'agent-unpicked'" class="graph-empty">pick an agent in the dropdown above to populate this view</div>
         <div v-else-if="status === 'error'" class="graph-error">
           <div class="graph-error-status">graph load failed</div>
           <div class="graph-error-detail">{{ error.detail || error.message }}</div>
