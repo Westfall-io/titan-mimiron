@@ -127,20 +127,20 @@ function filterForView(view, allParts, allContracts, agentSlug) {
   // Agent-perspective views (#79). All three are edge-driven (start from
   // edges that match the ownership predicate, pull in only the endpoints
   // those edges touch — so isolated nodes don't clutter the view).
+  //
+  // Per titan-tyr #112 (shipped in tyr 0.33.0), contract list rows now
+  // carry `owner_actor` and `counterparty_actor` denormalized from each
+  // endpoint's `created_by_actor`. That lets the agent-mode classifier
+  // read ownership directly off the contract row — no part-side join.
+  // Null on the denormalized fields means the endpoint is an anonymous-
+  // legacy part (pre-titan-tyr-#87); excluded from any ownership
+  // predicate since it can't meaningfully be "owned by an agent".
   if (AGENT_VIEWS.has(view)) {
-    // Index parts by name → created_by_actor so each contract can answer
-    // "who owns each endpoint" in O(1). Null-actor parts (pre-titan-tyr-#87
-    // legacy) are excluded from any ownership predicate — they can't
-    // meaningfully be "owned by an agent".
-    const partByName = new Map();
-    for (const p of allParts) partByName.set(p.name, p);
-    const ownerOf = (name) => partByName.get(name)?.created_by_actor || null;
-
     const matchEdge = (c) => {
-      const a = ownerOf(c.owner);
-      const b = ownerOf(c.counterparty);
+      const a = c.owner_actor;
+      const b = c.counterparty_actor;
       if (view === 'agent-interfaces') {
-        // Cross-agent: both owners present + different.
+        // Cross-agent: both endpoints have actors + the actors differ.
         return a && b && a !== b;
       }
       if (view === 'agent-internal') {
