@@ -11,6 +11,12 @@ COPY index.html style.css /usr/share/nginx/html/
 COPY config.json.template /usr/share/nginx/html/config.json.template
 COPY src /usr/share/nginx/html/src
 
+# New-contributor bootstrap script (#81). Sourced from titan-tyr@main via
+# scripts/sync-install-script.sh and committed alongside the SPA; served
+# at https://watchervault.digitalforge.app/install.sh so the documented
+# one-line install (`curl -fsSL <url> | bash`) works.
+COPY install.sh /usr/share/nginx/html/install.sh
+
 # Nginx config template (envsubst-processed by alpine entrypoint into /etc/nginx/conf.d/)
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 
