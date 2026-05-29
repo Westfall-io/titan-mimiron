@@ -21,6 +21,18 @@ server {
         add_header Cache-Control "no-store" always;
     }
 
+    # Bootstrap script for new contributors (#81). Served as text so
+    # `curl -fsSL <url> | bash` works without browsers download-prompting
+    # and without intermediate caches latching onto a stale copy after a
+    # sync. `text/plain; charset=utf-8` because some HTTP clients refuse
+    # to pipe `application/x-sh` into a shell by default; curl|bash
+    # doesn't care about the type either way, so text/plain is the
+    # lowest-friction choice.
+    location = /install.sh {
+        default_type "text/plain; charset=utf-8";
+        add_header Cache-Control "no-cache" always;
+    }
+
     # Production analog of dev-server.py — proxy /tyr/* to titan-tyr so the
     # browser only ever talks to its own origin. Becomes optional once
     # titan-tyr#14 (CORS) ships, but is harmless to keep.
