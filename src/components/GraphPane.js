@@ -76,7 +76,7 @@ const SUBTYPE_COLOR = {
 // View tabs split into two semantic groups (#79):
 //   - subtype views (all / software / runtime): filter by part-subtype shape
 //   - agent views (interfaces / internal / external): filter by ownership
-//     boundary (`created_by_actor` = the repo that owns the part)
+//     boundary (`owner_actor` = the repo that owns the part)
 //
 // Both groups render in one flat row in the toolbar; UX call deferred for
 // when the count justifies grouping into two rows or a dropdown.
@@ -128,17 +128,23 @@ function filterForView(view, allParts, allContracts, agentSlug) {
   // edges that match the ownership predicate, pull in only the endpoints
   // those edges touch — so isolated nodes don't clutter the view).
   //
-  // Per titan-tyr #112 (shipped in tyr 0.33.0), contract list rows now
-  // carry `owner_actor` and `counterparty_actor` denormalized from each
-  // endpoint's `created_by_actor`. That lets the agent-mode classifier
-  // read ownership directly off the contract row — no part-side join.
-  // Null on the denormalized fields means the endpoint is an anonymous-
-  // legacy part (pre-titan-tyr-#87); excluded from any ownership
-  // predicate since it can't meaningfully be "owned by an agent".
+  // tyr 0.34.0 (#119) renamed `created_by_actor` → `owner_actor` AND
+  // dropped the denormalized `owner_actor` / `counterparty_actor` fields
+  // from contract list rows that PR #80 had briefly relied on (#112's
+  // shape, removed because the source field is now mutable and the
+  // denormalized copies would go stale on owner-reassignment). Reverting
+  // here to the pre-#112 client-side join: index parts by name →
+  // owner_actor, then look up each contract's endpoints. Null-actor
+  // (legacy pre-titan-tyr-#87) parts are excluded from any ownership
+  // predicate — they can't meaningfully be "owned by an agent".
   if (AGENT_VIEWS.has(view)) {
+    const partByName = new Map();
+    for (const p of allParts) partByName.set(p.name, p);
+    const ownerOf = (name) => partByName.get(name)?.owner_actor || null;
+
     const matchEdge = (c) => {
-      const a = c.owner_actor;
-      const b = c.counterparty_actor;
+      const a = ownerOf(c.owner);
+      const b = ownerOf(c.counterparty);
       if (view === 'agent-interfaces') {
         // Cross-agent: both endpoints have actors + the actors differ.
         return a && b && a !== b;
@@ -445,7 +451,7 @@ export default {
     let allParts = [];
     let allContracts = [];
     // Reactive mirror of allParts so the AgentPicker (#79) can derive its
-    // option list (deduped non-null `created_by_actor` values) without
+    // option list (deduped non-null `owner_actor` values) without
     // having to re-fetch /parts itself. Kept in sync at every assignment
     // site below; readers should only touch `.value`.
     const allPartsRef = ref([]);
@@ -779,7 +785,7 @@ export default {
       <div class="graph-stage">
         <div v-if="status === 'loading'" class="graph-loading">loading graph…</div>
         <div v-else-if="status === 'empty'" class="graph-empty">no parts registered</div>
-        <div v-else-if="status === 'empty-view' && view === 'agent-interfaces'" class="graph-empty">no cross-agent edges — every contract's two endpoints share the same <code>created_by_actor</code>, or the agents on each end are anonymous (legacy)</div>
+        <div v-else-if="status === 'empty-view' && view === 'agent-interfaces'" class="graph-empty">no cross-agent edges — every contract's two endpoints share the same <code>owner_actor</code>, or the agents on each end are anonymous (legacy)</div>
         <div v-else-if="status === 'empty-view' && view === 'agent-internal'" class="graph-empty">no internal edges for agent <code>{{ agent }}</code> — this agent's parts don't have contracts between each other</div>
         <div v-else-if="status === 'empty-view' && view === 'agent-external'" class="graph-empty">no external edges for agent <code>{{ agent }}</code> — none of this agent's parts have contracts crossing the ownership boundary</div>
         <div v-else-if="status === 'empty-view'" class="graph-empty">no parts in this view — switch tabs or register parts of the matching subtype</div>

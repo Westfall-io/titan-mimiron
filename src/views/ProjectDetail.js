@@ -4,7 +4,8 @@ import { relativeTime } from '../util.js';
 import { project } from '../store.js';
 
 // Light project-detail view. Surfaces the metadata `GET /projects/{name}`
-// returns — description, created_at, created_by_actor, part_count,
+// returns — description, created_at, owner_actor (renamed from
+// created_by_actor in titan-tyr 0.34.0 / #119), part_count,
 // contract_count — and offers a "scope catalog to this project" affordance
 // that flips the global picker to this slug. Project create/edit/delete are
 // out of scope for the UI per the read-only stance — `register-project` is
@@ -64,8 +65,8 @@ export default {
           </div>
           <div class="topbar-row chips">
             <span class="updated-chip" :title="proj.created_at" v-if="proj.created_at">created {{ relativeTime(proj.created_at) }}</span>
-            <span v-if="proj.created_by_actor" class="actor-chip" :title="'X-Actor at registration time'">registered by {{ proj.created_by_actor }}</span>
-            <span v-else class="actor-chip actor-anon" title="No created_by_actor recorded — pre-titan-tyr-#87 row, registered before per-caller auth made attribution mandatory">registered: anonymous (legacy)</span>
+            <span v-if="proj.owner_actor" class="actor-chip" :title="'owner_actor — see tyr#119 for the rename'">registered by {{ proj.owner_actor }}</span>
+            <span v-else class="actor-chip actor-anon" title="No owner_actor recorded — pre-titan-tyr-#87 row, registered before per-caller auth made attribution mandatory">registered: anonymous (legacy)</span>
             <span class="version-chip" :title="'parts tagged with this project'">{{ proj.part_count }} parts</span>
             <span class="version-chip" :title="'contracts tagged with this project'">{{ proj.contract_count }} contracts</span>
           </div>
