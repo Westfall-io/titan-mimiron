@@ -90,8 +90,8 @@ export default {
             <span class="version-chip">v{{ contract.version }}</span>
             <router-link v-if="stamp.version" :to="'/templates/' + stamp.kind" class="template-chip" title="View template">tpl {{ stamp.kind }}@{{ stamp.version }}</router-link>
             <span class="updated-chip" :title="contract.updated_at">{{ relativeTime(contract.updated_at) }}</span>
-            <span v-if="contract.created_by_actor" class="actor-chip" :title="'X-Actor at registration time'">registered by {{ contract.created_by_actor }}</span>
-            <span v-else class="actor-chip actor-anon" title="No created_by_actor recorded — pre-titan-tyr-#87 row, registered before per-caller auth made attribution mandatory">registered: anonymous (legacy)</span>
+            <span v-if="contract.owner_actor" class="actor-chip" :title="'owner_actor — mutable via PUT /contracts/{id}/owner'">registered by {{ contract.owner_actor }}</span>
+            <span v-else class="actor-chip actor-anon" title="No owner_actor recorded — pre-titan-tyr-#87 row, registered before per-caller auth made attribution mandatory">registered: anonymous (legacy)</span>
           </div>
           <div class="topbar-row links">
             <router-link :to="'/parts/' + encodeURIComponent(contract.owner)" class="link-pill">owner: {{ contract.owner }}</router-link>

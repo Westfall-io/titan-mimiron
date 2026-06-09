@@ -104,7 +104,7 @@ window.addEventListener('hashchange', () => {
 });
 
 // Agent filter (#79). An agent is a developer who owns a single GitHub
-// repository — identified by the `created_by_actor` value on parts and
+// repository — identified by the `owner_actor` value on parts and
 // contracts (titan-tyr #54). Only meaningful when one of the agent-*
 // graph views (agent-internal / agent-external) is active; the
 // agent-interfaces view is global (no agent selection needed). URL-query

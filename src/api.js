@@ -50,8 +50,10 @@ export const health = () => request('/health', { auth: false });
 // Optional `?subtype=` filter narrows to a single subtype. Optional
 // `?project=` filter (provider v0.18.0+, #44): a project slug, or the
 // reserved sentinel `__none__` for unprojected rows. List + detail responses
-// also carry optional `project: str | null` and `created_by_actor: str | null`
-// fields (additive in v0.16.0/v0.18.0; null on rows pre-dating them).
+// also carry optional `project: str | null` and `owner_actor: str | null`
+// fields (additive in v0.16.0/v0.18.0; `owner_actor` renamed from the
+// original `created_by_actor` in tyr 0.34.0 / #119 when it became
+// mutable via `PUT /parts/{name}/owner`; null on rows pre-dating them).
 export const listParts = ({ limit = 50, after = null, match = null, subtype = null, project = null, includeDeleted = false } = {}) => {
   const p = new URLSearchParams({ limit });
   if (after) p.set('after', after);
@@ -106,7 +108,11 @@ export const listPartDeletionProposals = (name) =>
 // the field rename to `owner_part`/`counterparty_part` is only on POST input,
 // which mimiron doesn't exercise (read-only MVP). Optional `?project=` filter
 // (provider v0.18.0+, #44): same semantics as listParts. List + detail
-// responses also carry optional `project` + `created_by_actor`.
+// responses also carry optional `project` + `owner_actor` (renamed from
+// `created_by_actor` in tyr 0.34.0 / #119). The denormalized
+// `owner_actor` / `counterparty_actor` fields on contract list rows
+// from #112 were dropped in the same change — restored client-side
+// join in GraphPane.filterForView.
 export const listContracts = ({ limit = 50, after = null, subtype = null, project = null, includeDeleted = false } = {}) => {
   const p = new URLSearchParams({ limit });
   if (after) p.set('after', after);
