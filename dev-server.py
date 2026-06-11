@@ -33,6 +33,11 @@ def render_config_json() -> None:
     template = pathlib.Path("config.json.template").read_text()
     body = string.Template(template).safe_substitute(
         TYR_TOKEN=os.environ.get("TYR_TOKEN", "sysmlv2"),
+        # Keycloak vars default to empty so the SPA's isConfigured()
+        # check returns false in local dev without an IdP — admin
+        # surfaces stay hidden until an issuer is configured.
+        KEYCLOAK_ISSUER=os.environ.get("KEYCLOAK_ISSUER", ""),
+        KEYCLOAK_CLIENT_ID=os.environ.get("KEYCLOAK_CLIENT_ID", ""),
     )
     pathlib.Path("config.json").write_text(body)
 

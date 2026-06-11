@@ -1,6 +1,7 @@
 import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { search, health, catalogTab, includeDeleted } from '../store.js';
+import { isConfigured as isOidcConfigured } from '../auth/oidc.js';
 import ProjectPicker from './ProjectPicker.js';
 
 export default {
@@ -10,6 +11,17 @@ export default {
     const isTemplatesRoute = computed(() =>
       route.name === 'templates' || route.name === 'template'
     );
+    const isAdminRoute = computed(() =>
+      route.path.startsWith('/admin')
+    );
+    // Admin link visibility is gated on Keycloak being configured at
+    // all (otherwise clicking it goes straight to a console warn +
+    // home redirect via the navigation guard). Always-visible vs
+    // conditional-on-signed-in was the open trade-off in #85's
+    // proposal comment; defaulting to always-visible-when-configured
+    // because hiding it for unauthenticated users hides the affordance
+    // and forces a user to know the URL.
+    const showAdminLink = isOidcConfigured;
 
     // The three catalog tabs (Parts / Interfaces / Connections) all share the
     // same layout — the active state and the CatalogPane filter are both
@@ -61,7 +73,7 @@ export default {
     }
 
     return {
-      search, health, dotClass, dotTitle, isTemplatesRoute,
+      search, health, dotClass, dotTitle, isTemplatesRoute, isAdminRoute, showAdminLink,
       isPartsTabActive, isInterfacesTabActive, isConnectionsTabActive,
       includeDeleted, toggleDeleted,
     };
@@ -74,9 +86,10 @@ export default {
         <router-link to="/interfaces" class="header-link" :class="{ active: isInterfacesTabActive }">Interfaces</router-link>
         <router-link to="/connections" class="header-link" :class="{ active: isConnectionsTabActive }">Connections</router-link>
         <router-link to="/templates" class="header-link" :class="{ active: isTemplatesRoute }">Templates</router-link>
+        <router-link v-if="showAdminLink" to="/admin" class="header-link header-link-admin" :class="{ active: isAdminRoute }">Admin</router-link>
       </nav>
       <input
-        v-if="!isTemplatesRoute"
+        v-if="!isTemplatesRoute && !isAdminRoute"
         v-model="search"
         id="search"
         type="search"
@@ -84,9 +97,9 @@ export default {
         autocomplete="off"
         spellcheck="false"
       />
-      <project-picker v-if="!isTemplatesRoute" />
+      <project-picker v-if="!isTemplatesRoute && !isAdminRoute" />
       <button
-        v-if="!isTemplatesRoute"
+        v-if="!isTemplatesRoute && !isAdminRoute"
         type="button"
         class="deleted-toggle"
         :class="{ active: includeDeleted }"
