@@ -36,5 +36,12 @@ COPY nginx/15-envsubst-config-json.sh /docker-entrypoint.d/15-envsubst-config-js
 # TYR_TOKEN is the bearer token the SPA puts on every authed request.
 ENV TYR_UPSTREAM=http://localhost:8000
 ENV TYR_TOKEN=sysmlv2
+# Keycloak OIDC config (#85). Empty defaults so admin surfaces stay
+# hidden until an issuer + client id are explicitly provided at deploy
+# time. SPA's auth/oidc.js isConfigured() returns false when either is
+# missing, which suppresses the header Admin link + makes the navigation
+# guard redirect /admin to home with a console hint.
+ENV KEYCLOAK_ISSUER=
+ENV KEYCLOAK_CLIENT_ID=
 
 EXPOSE 80

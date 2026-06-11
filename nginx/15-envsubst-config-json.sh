@@ -4,8 +4,10 @@
 set -e
 
 : "${TYR_TOKEN:=sysmlv2}"
-export TYR_TOKEN
+: "${KEYCLOAK_ISSUER:=}"
+: "${KEYCLOAK_CLIENT_ID:=}"
+export TYR_TOKEN KEYCLOAK_ISSUER KEYCLOAK_CLIENT_ID
 
-envsubst '${TYR_TOKEN}' \
+envsubst '${TYR_TOKEN} ${KEYCLOAK_ISSUER} ${KEYCLOAK_CLIENT_ID}' \
   < /usr/share/nginx/html/config.json.template \
   > /usr/share/nginx/html/config.json

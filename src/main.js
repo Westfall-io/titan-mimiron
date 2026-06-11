@@ -4,7 +4,25 @@ import router from './router.js';
 import * as api from './api.js';
 import { health, fatal, retryNonce } from './store.js';
 
+// Bridge real-path OIDC redirects into the hash router. Keycloak (and
+// OAuth in general) requires `redirect_uri` to be a fragment-less URL,
+// so the SPA registers `/admin/callback` as a real path. nginx serves
+// index.html for that path via the existing `try_files` SPA fallback;
+// here we detect the OAuth params on the literal pathname and rewrite
+// them onto the hash route so vue-router can dispatch to AdminCallback.
+// Same pattern as the canonical "auth-callback bridge" for hash-mode SPAs.
+function bridgeOidcCallback() {
+  if (window.location.pathname !== '/admin/callback') return;
+  const params = window.location.search;
+  if (!params.includes('code=') && !params.includes('error=')) return;
+  // Use replaceState so the redirected URL doesn't accumulate in
+  // browser history. Vue Router's hash mode reads from `location.hash`.
+  window.history.replaceState(null, '', '/#/admin/callback' + params);
+}
+
 async function start() {
+  bridgeOidcCallback();
+
   try {
     await api.loadConfig();
   } catch (e) {

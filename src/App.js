@@ -39,6 +39,12 @@ export default {
     const isTemplatesLayout = computed(() =>
       route.name === 'templates' || route.name === 'template'
     );
+    // Admin routes (#85) use a single-column shell rendered by the admin
+    // views themselves — no catalog or graph chrome around them, since
+    // admin is a focused workspace not a browsing surface.
+    const isAdminLayout = computed(() =>
+      route.path.startsWith('/admin')
+    );
 
     let dragState = null;
 
@@ -94,11 +100,14 @@ export default {
       window.removeEventListener('resize', onWindowResize);
     });
 
-    return { fatal, retry, isTemplatesLayout, onPointerDown, onPointerMove, onPointerUp };
+    return { fatal, retry, isTemplatesLayout, isAdminLayout, onPointerDown, onPointerMove, onPointerUp };
   },
   template: /* html */ `
     <header-bar />
-    <main v-if="isTemplatesLayout" id="templates-main">
+    <main v-if="isAdminLayout" id="admin-main">
+      <router-view />
+    </main>
+    <main v-else-if="isTemplatesLayout" id="templates-main">
       <templates-index />
       <section class="pane detail-pane" aria-label="detail">
         <router-view />

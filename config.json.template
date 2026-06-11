@@ -1,4 +1,6 @@
 {
   "tyrBaseUrl": "/tyr",
-  "tyrToken": "${TYR_TOKEN}"
+  "tyrToken": "${TYR_TOKEN}",
+  "keycloakIssuer": "${KEYCLOAK_ISSUER}",
+  "keycloakClientId": "${KEYCLOAK_CLIENT_ID}"
 }
